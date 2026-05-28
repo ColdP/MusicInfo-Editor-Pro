@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MusicInfo Editor Pro</title>
+    <!-- Fonts: Google Sans (Inter fallback), MiSans (Noto Sans SC fallback), LINE Seed JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Material Symbols Rounded -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0" rel="stylesheet">
+    <!-- Mammoth.js for docx parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <!-- jsmediatags for audio metadata parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js"></script>
+
+    <style>
+        :root {
+            /* Typography */
+            --font-family: 'Google Sans', Inter, MiSans, 'Noto Sans SC', 'LINE Seed JP', 'Noto Sans JP', sans-serif;
+            --font-size-base: 16px;
+            
+            /* Material 3 Expressive Blue Theme - Light */
+            --md-sys-color-primary-light: #0061a4;
+            --md-sys-color-on-primary-light: #ffffff;
+            --md-sys-color-primary-container-light: #d1e4ff;
+            --md-sys-color-on-primary-container-light: #001d36;
+            --md-sys-color-surface-light: rgba(253, 252, 255, 0.6);
+            --md-sys-color-surface-container-light: rgba(239, 244, 250, 0.6);
+            --md-sys-color-on-surface-light: #1a1c1e;
+            --md-sys-color-outline-light: rgba(115, 119, 127, 0.2);
+            
+            /* Material 3 Expressive Blue Theme - Dark */
+            --md-sys-color-primary-dark: #9ecafe;
+            --md-sys-color-on-primary-dark: #003258;
+            --md-sys-color-primary-container-dark: #00497d;
+            --md-sys-color-on-primary-container-dark: #d1e4ff;
+            --md-sys-color-surface-dark: rgba(26, 28, 30, 0.6);
+            --md-sys-color-surface-container-dark: rgba(30, 32, 34, 0.6);
+            --md-sys-color-on-surface-dark: #e2e2e6;
+            --md-sys-color-outline-dark: rgba(140, 144, 153, 0.3);
+
+            /* Dynamic Variables (Updated via JS & Theme toggle) */
+            --color-primary: var(--md-sys-color-primary-light);
+            --color-on-primary: var(--md-sys-color-on-primary-light);
+            --color-primary-container: var(--md-sys-color-primary-container-light);
+            --color-on-primary-container: var(--md-sys-color-on-primary-container-light);
+            --color-surface: var(--md-sys-color-surface-light);
+            --color-surface-container: var(--md-sys-color-surface-container-light);
+            --color-on-surface: var(--md-sys-color-on-surface-light);
+            --color-outline: var(--md-sys-color-outline-light);
+            --color-background-solid: #fdfcff;
+
+            /* Settings Variables */
+            --ui-blur: 20px;
+            --bg-blur: 0px;
+            --bg-opacity: 1;
+            
+            /* Shapes M3 Expressive */
+            --shape-small: 12px;
+            --shape-medium: 20px;
+            --shape-large: 32px;
+            --shape-full: 9999px;
+        }
+
+        [data-theme="dark"] {
+            --color-primary: var(--md-sys-color-primary-dark);
+            --color-on-primary: var(--md-sys-color-on-primary-dark);
+            --color-primary-container: var(--md-sys-color-primary-container-dark);
+            --color-on-primary-container: var(--md-sys-color-on-primary-container-dark);
+            --color-surface: var(--md-sys-color-surface-dark);
+            --color-surface-container: var(--md-sys-color-surface-container-dark);
+            --color-on-surface: var(--md-sys-color-on-surface-dark);
+            --color-outline: var(--md-sys-color-outline-dark);
+            --color-background-solid: #1a1c1e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-family);
+        }
+
+        /* --- Scrollbar Beautification --- */
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background-color: var(--color-outline);
+            border-radius: var(--shape-full);
+            border: 3px solid transparent;
+            background-clip: padding-box;
+            transition: background-color 0.2s;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background-color: var(--color-primary);
+        }
+
+        body {
+            background-color: var(--color-background-solid);
+            color: var(--color-on-surface);
+            font-size: var(--font-size-base);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Dynamic Background Image */
+        #bg-layer {
+            position: fixed;
+            top: -5%; left: -5%; right: -5%; bottom: -5%;
+            background-size: cover;
+            background-position: center;
+            z-index: -1;
+            filter: blur(var(--bg-blur));
+            opacity: var(--bg-opacity);
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+
+        /* Material Icons */
+        .material-symbols-rounded {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            font-size: 20px;
+            vertical-align: middle;
+        }
+
+        /* --- macOS Style Top Menu Bar --- */
+        .top-menu-bar {
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            background: transparent;
+            border-bottom: 1px solid var(--color-outline);
+            z-index: 100;
+            position: relative;
+        }
+
+        /* 解决子菜单模糊被父级截断的问题：将顶栏模糊应用到独立的伪元素 */
+        .top-menu-bar::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--color-surface);
+            backdrop-filter: blur(var(--ui-blur));
+            -webkit-backdrop-filter: blur(var(--ui-blur));
+            z-index: -1;
+        }
+
+        .menu-group { display: flex; gap: 8px; height: 100%; align-items: center; }
+        
+        .menu-item-container { position: relative; height: 100%; display: flex; align-items: center; }
+        
+        .menu-btn {
+            background: transparent;
+            border: none;
+            color: var(--color-on-surface);
+            font-size: 14px;
+            font-weight: 500;
+            padding: 4px 12px;
+            border-radius: var(--shape-small);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .menu-btn:hover, .menu-item-container.active .menu-btn {
+            background: var(--color-surface-container);
+        }
+
+        /* Dropdowns */
+        .dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            margin-top: 4px;
+            background: var(--color-surface);
+            backdrop-filter: blur(var(--ui-blur));
+            -webkit-backdrop-filter: blur(var(--ui-blur));
+            border: 1px solid var(--color-outline);
+            border-radius: var(--shape-medium);
+            padding: 8px;
+            min-width: 200px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .menu-item-container.active .dropdown {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .dropdown-item {
+            background: transparent;
+            border: none;
+            text-align: left;
+            padding: 10px 16px;
+            color: var(--color-on-surface);
+            border-radius: var(--shape-small);
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .dropdown-item:hover {
+            background: var(--color-primary);
+            color: var(--color-on-primary);
+        }
+        
+        .dropdown-item:hover .material-symbols-rounded {
+            color: var(--color-on-primary);
+        }
+
+        .theme-toggle {
+            background: transparent;
+            border: none;
+            color: var(--color-on-surface);
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+        .theme-toggle:hover { background: var(--color-surface-container); }
+
+        /* --- Find and Replace Floating Menu --- */
+        #find-replace-bar {
+            position: fixed;
+            top: 50px; left: 50%; transform: translateX(-50%) translateY(-20px);
+            background: var(--color-surface);
+            backdrop-filter: blur(var(--ui-blur));
+            -webkit-backdrop-filter: blur(var(--ui-blur));
+            padding: 12px 20px;
+            border-radius: var(--shape-full);
+            box-shadow: 0 4px 24px rgba(0,0,0,0.15);
+            border: 1px solid var(--color-outline);
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            z-index: 90;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s cubic-bezier(0.2, 0, 0, 1);
+        }
+        #find-replace-bar.show {
+            opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0);
+        }
+
+        .input-m3 {
+            background: var(--color-surface-container);
+            border: 1px solid var(--color-outline);
+            color: var(--color-on-surface);
+            padding: 8px 16px;
+            border-radius: var(--shape-full);
+            outline: none;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+        .input-m3:focus { border-color: var(--color-primary); }
+        
+        .btn-m3-icon {
+            background: transparent; border: none; color: var(--color-on-surface);
+            cursor: pointer; padding: 6px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; transition: background 0.2s;
+        }
+        .btn-m3-icon:hover { background: var(--color-surface-container); }
+
+        /* --- Find and Replace specific buttons --- */
+        #find-replace-bar .btn {
+            padding: 6px 16px;
+        }
+
+        /* --- Workspace --- */
+        .workspace {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center;
+            position: relative;
+        }
+        
+        /* Inner container to restrict width */
+        .editor-container {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-bottom: 120px; /* Space for player */
+        }
+
+        .lyric-line {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            background: var(--color-surface);
+            backdrop-filter: blur(var(--ui-blur));
+            -webkit-backdrop-filter: blur(var(--ui-blur));
+            padding: 8px 16px;
+            border-radius: var(--shape-medium);
+            border: 1px solid var(--color-outline);
+            transition: border-color 0.2s, box-shadow 0.2s;
+            position: relative;
+        }
+        .lyric-line.active {
+            border-color: var(--color-primary);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        }
+
+        .time-input {
+            width: 80px;
+            background: transparent;
+            border: none;
+            color: var(--color-primary);
+            font-family: 'Inter', monospace;
+            font-size: 14px;
+            font-weight: 600;
+            outline: none;
+        }
+        
+        .text-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--color-on-surface);
+            font-size: var(--font-size-base);
+            outline: none;
+        }
+        
+        .line-actions {
+            display: flex; gap: 4px; opacity: 0; transition: opacity 0.2s;
+        }
+        .lyric-line:hover .line-actions, .lyric-line.active .line-actions { opacity: 1; }
+
+        .line-btn {
+            background: transparent; border: none; color: var(--color-on-surface);
+            cursor: pointer; padding: 4px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .line-btn:hover { background: var(--color-surface-container); color: var(--color-primary); }
+
+        /* --- Player Area --- */
+        .player-bar {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 48px);
+            max-width: 800px;
+            background: var(--color-surface);
+            backdrop-filter: blur(var(--ui-blur));
+            -webkit-backdrop-filter: blur(var(--ui-blur));
+            border-radius: var(--shape-large);
+            padding: 16px 24px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+            border: 1px solid var(--color-outline);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            z-index: 100;
+        }
+
+        .play-btn {
+            background: var(--color-primary-container);
+            color: var(--color-on-primary-container);
+            border: none;
+            width: 56px; height: 56px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+        }
+        .play-btn:hover { transform: scale(1.05); }
+        .play-btn:active { transform: scale(0.95); }
+        .play-btn .material-symbols-rounded { font-size: 32px; }
+
+        .progress-container { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+        
+        .time-display {
+            display: flex; justify-content: space-between;
+            font-size: 12px; font-weight: 500; font-family: 'Inter', sans-serif;
+            color: var(--color-on-surface); opacity: 0.8;
+        }
+
+        /* Custom Slider M3 */
+        .slider-m3 {
+            -webkit-appearance: none;
+            width: 100%; height: 6px;
+            background: var(--color-surface-container);
+            border-radius: var(--shape-full);
+            outline: none;
+            cursor: pointer;
+            position: relative;
+            margin: 8px 0; /* 增加滑块的上下间距，使其不那么拥挤 */
+        }
+        .slider-m3::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px; height: 16px;
+            background: var(--color-primary);
+            border-radius: 50%;
+            transition: transform 0.1s;
+        }
+        .slider-m3::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+        /* --- Modals (Dialogs) --- */
+        dialog {
+            margin: auto;
+            background: var(--color-surface);
+            backdrop-filter: blur(var(--ui-blur));
+            -webkit-backdrop-filter: blur(var(--ui-blur));
+            border: 1px solid var(--color-outline);
+            border-radius: var(--shape-large);
+            padding: 24px;
+            width: 90%;
+            max-width: 500px;
+            color: var(--color-on-surface);
+            box-shadow: 0 16px 48px rgba(0,0,0,0.2);
+        }
+        dialog::backdrop {
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(5px);
+        }
+        
+        .dialog-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 20px;
+        }
+        .dialog-title { font-size: 24px; font-weight: 600; }
+        
+        .dialog-content {
+            display: flex; flex-direction: column; gap: 16px;
+            max-height: 60vh; overflow-y: auto; padding-right: 8px;
+        }
+
+        .form-group { display: flex; flex-direction: column; gap: 8px; }
+        .form-group label { font-size: 14px; font-weight: 500; opacity: 0.8; }
+        
+        .input-text {
+            background: var(--color-surface-container); border: 1px solid var(--color-outline);
+            color: var(--color-on-surface); padding: 12px 16px; border-radius: var(--shape-medium);
+            outline: none; font-size: 14px; transition: border-color 0.2s;
+        }
+        .input-text:focus { border-color: var(--color-primary); }
+
+        textarea.input-text { resize: vertical; min-height: 100px; }
+
+        .file-drop-area {
+            border: 2px dashed var(--color-outline); border-radius: var(--shape-medium);
+            padding: 24px; text-align: center; cursor: pointer; transition: background 0.2s;
+        }
+        .file-drop-area:hover, .file-drop-area.dragover { background: var(--color-surface-container); }
+
+        /* Toggle Switch M3 */
+        .switch-container { 
+            display: flex; 
+            flex-direction: row; /* 强制水平排列，覆盖 form-group 的纵向规则 */
+            align-items: center; 
+            justify-content: space-between; 
+        }
+        .switch-container label:first-child {
+            flex: 1; /* 让文本占据剩余空间并优雅地折行 */
+            margin-right: 16px;
+            line-height: 1.4;
+        }
+        .switch {
+            position: relative; display: inline-block; width: 52px; height: 32px; flex-shrink: 0;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider-switch {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: var(--color-surface-container); border: 2px solid var(--color-outline);
+            transition: .4s; border-radius: 34px;
+        }
+        .slider-switch:before {
+            position: absolute; content: ""; height: 16px; width: 16px; left: 6px; bottom: 6px;
+            background-color: var(--color-on-surface); transition: .4s; border-radius: 50%;
+        }
+        input:checked + .slider-switch {
+            background-color: var(--color-primary); border-color: var(--color-primary);
+        }
+        input:checked + .slider-switch:before {
+            transform: translateX(20px); background-color: var(--color-on-primary); width: 20px; height: 20px; bottom: 4px; left: 4px;
+        }
+
+        /* Settings specific Layout Grouping */
+        .settings-group {
+            display: flex; flex-direction: column; gap: 16px;
+            margin-left: 8px; padding-left: 16px; 
+            border-left: 2px solid var(--color-outline);
+            transition: all 0.3s;
+        }
+
+        .dialog-actions {
+            display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px;
+        }
+        
+        .btn {
+            padding: 10px 24px; border-radius: var(--shape-full); font-weight: 500; font-size: 14px;
+            cursor: pointer; transition: background 0.2s, opacity 0.2s; border: none;
+        }
+        .btn-text { background: transparent; color: var(--color-primary); }
+        .btn-text:hover { background: var(--color-primary-container); }
+        .btn-filled { background: var(--color-primary); color: var(--color-on-primary); }
+        .btn-filled:hover { opacity: 0.9; }
+
+        /* About specific */
+        .about-text { text-align: center; line-height: 1.6; }
+        .about-text a { color: var(--color-primary); text-decoration: none; }
+        .about-text a:hover { text-decoration: underline; }
+
+        /* Toast */
+        #toast {
+            position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%) translateY(20px);
+            background: var(--color-on-surface); color: var(--color-surface);
+            padding: 12px 24px; border-radius: var(--shape-full); font-size: 14px;
+            opacity: 0; visibility: hidden; transition: all 0.3s; z-index: 1000;
+        }
+        #toast.show { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
+
+    </style>
+</head>
+<body>
+
+    <div id="bg-layer"></div>
+
+    <!-- Top Menu Bar -->
+    <header class="top-menu-bar">
+        <div class="menu-group">
+            <div class="menu-item-container" id="menu-file">
+                <button class="menu-btn">文件</button>
+                <div class="dropdown">
+                    <button class="dropdown-item" onclick="triggerFileSelect('open-project')"><span class="material-symbols-rounded">folder_open</span>打开工程</button>
+                    <button class="dropdown-item" onclick="saveProject()"><span class="material-symbols-rounded">save</span>保存工程</button>
+                    <hr style="border:0; border-top:1px solid var(--color-outline); margin: 4px 0;">
+                    <button class="dropdown-item" onclick="openModal('modal-import-lrc')"><span class="material-symbols-rounded">lyrics</span>导入 LRC</button>
+                    <button class="dropdown-item" onclick="openModal('modal-import-lyrics')"><span class="material-symbols-rounded">subject</span>导入歌词文本</button>
+                    <hr style="border:0; border-top:1px solid var(--color-outline); margin: 4px 0;">
+                    <button class="dropdown-item" onclick="exportFile('lrc')"><span class="material-symbols-rounded">export_notes</span>导出</button>
+                    <button class="dropdown-item" onclick="openModal('modal-export-as')"><span class="material-symbols-rounded">ios_share</span>导出为...</button>
+                    <button class="dropdown-item" onclick="exportFile('lrc', true)"><span class="material-symbols-rounded">save_as</span>另存为 LRC</button>
+                </div>
+            </div>
+            <div class="menu-item-container" id="menu-edit">
+                <button class="menu-btn">编辑</button>
+                <div class="dropdown">
+                    <button class="dropdown-item" onclick="undo()"><span class="material-symbols-rounded">undo</span>撤销 (Ctrl+Z)</button>
+                    <button class="dropdown-item" onclick="redo()"><span class="material-symbols-rounded">redo</span>重做 (Ctrl+Y)</button>
+                    <button class="dropdown-item" onclick="toggleFindReplace()"><span class="material-symbols-rounded">search</span>查找和替换 (Ctrl+F)</button>
+                </div>
+            </div>
+            <div class="menu-item-container" id="menu-options">
+                <button class="menu-btn">选项</button>
+                <div class="dropdown">
+                    <button class="dropdown-item" onclick="openModal('modal-project-opts')"><span class="material-symbols-rounded">tune</span>工程选项</button>
+                    <button class="dropdown-item" onclick="openModal('modal-music-tags')"><span class="material-symbols-rounded">music_note</span>音乐标签</button>
+                    <button class="dropdown-item" onclick="openModal('modal-settings')"><span class="material-symbols-rounded">settings</span>设置</button>
+                    <button class="dropdown-item" onclick="openModal('modal-about')"><span class="material-symbols-rounded">info</span>关于</button>
+                </div>
+            </div>
+        </div>
+        <div>
+            <button class="theme-toggle" onclick="toggleTheme()" title="切换亮/暗色模式">
+                <span class="material-symbols-rounded" id="theme-icon">dark_mode</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Find and Replace -->
+    <div id="find-replace-bar">
+        <input type="text" id="find-input" class="input-m3" placeholder="查找...">
+        <input type="text" id="replace-input" class="input-m3" placeholder="替换为...">
+        <button class="btn btn-text" onclick="executeReplace()">替换当前</button>
+        <button class="btn btn-text" onclick="executeReplaceAll()">全部替换</button>
+        <div style="width: 1px; height: 20px; background: var(--color-outline); margin: 0 4px;"></div>
+        <button class="btn btn-text" style="color: var(--color-on-surface);" onclick="toggleFindReplace()">关闭</button>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="workspace" id="workspace">
+        <div class="editor-container" id="editor-container">
+            <!-- Lyrics lines will be injected here -->
+        </div>
+    </main>
+
+    <!-- Player Bar -->
+    <div class="player-bar">
+        <button class="play-btn" onclick="togglePlay()" id="play-btn">
+            <span class="material-symbols-rounded" id="play-icon">play_arrow</span>
+        </button>
+        <div class="progress-container">
+            <div class="time-display">
+                <span id="current-time">00:00.00</span>
+                <span id="total-time">00:00.00</span>
+            </div>
+            <input type="range" class="slider-m3" id="progress-slider" min="0" max="100" value="0" step="0.01">
+        </div>
+        <button class="btn-m3-icon" onclick="triggerFileSelect('audio-upload')" title="加载音频">
+            <span class="material-symbols-rounded">audio_file</span>
+        </button>
+    </div>
+
+    <!-- Hidden File Inputs -->
+    <input type="file" id="file-open-project" accept=".lrcx,.json" style="display:none">
+    <input type="file" id="file-audio-upload" accept="audio/*" style="display:none">
+    <input type="file" id="file-import-lyrics-input" accept=".txt,.docx" style="display:none">
+    <input type="file" id="file-import-lrc-input" accept=".lrc,.txt" style="display:none">
+    <input type="file" id="file-cover-upload" accept="image/*" style="display:none">
+    <input type="file" id="file-bg-upload" accept="image/*" style="display:none">
+    <input type="file" id="file-tag-cover-upload" accept="image/*" style="display:none">
+
+    <!-- Toast -->
+    <div id="toast">操作成功</div>
+
+    <!-- Modals -->
+    <!-- Import Lyrics -->
+    <dialog id="modal-import-lyrics">
+        <div class="dialog-header">
+            <div class="dialog-title">导入歌词文本</div>
+            <button class="btn-m3-icon" onclick="closeModal('modal-import-lyrics')"><span class="material-symbols-rounded">close</span></button>
+        </div>
+        <div class="dialog-content">
+            <div class="file-drop-area" id="drop-lyrics" onclick="document.getElementById('file-import-lyrics-input').click()">
+                <span class="material-symbols-rounded" style="font-size: 32px; color: var(--color-primary)">upload_file</span>
+                <p style="margin-top: 8px;">点击上传、拖拽或粘贴文本文件 (txt, docx)</p>
+            </div>
+            <div class="form-group">
+                <label>或直接输入/粘贴文本</label>
+                <textarea class="input-text" id="lyrics-manual-input" placeholder="每行一句歌词..."></textarea>
+            </div>
+        </div>
+        <div class="dialog-actions">
+            <button class="btn btn-text" onclick="closeModal('modal-import-lyrics')">取消</button>
+            <button class="btn btn-filled" onclick="processLyricsImport()">导入</button>
+        </div>
+    </dialog>
+
+    <!-- Import LRC -->
+    <dialog id="modal-import-lrc">
+        <div class="dialog-header">
+            <div class="dialog-title">导入 LRC</div>
+            <button class="btn-m3-icon" onclick="closeModal('modal-import-lrc')"><span class="material-symbols-rounded">close</span></button>
+        </div>
+        <div class="dialog-content">
+            <div class="file-drop-area" id="drop-lrc" onclick="document.getElementById('file-import-lrc-input').click()">
+                <span class="material-symbols-rounded" style="font-size: 32px; color: var(--color-primary)">lyrics</span>
+                <p style="margin-top: 8px;">点击上传、拖拽或输入 LRC 文件</p>
+            </div>
+            <div class="form-group">
+                <label>从 URL 导入</label>
+                <input type="text" class="input-text" id="lrc-url-input" placeholder="https://...">
+            </div>
+            <div class="form-group">
+                <label>粘贴 LRC 内容</label>
+                <textarea class="input-text" id="lrc-manual-input"></textarea>
+            </div>
+        </div>
+        <div class="dialog-actions">
+            <button class="btn btn-text" onclick="closeModal('modal-import-lrc')">取消</button>
+            <button class="btn btn-filled" onclick="processLrcImport()">导入</button>
+        </div>
+    </dialog>
+
+    <!-- Project Options -->
+    <dialog id="modal-project-opts">
+        <div class="dialog-header">
+            <div class="dialog-title">工程选项</div>
+            <button class="btn-m3-icon" onclick="closeModal('modal-project-opts')"><span class="material-symbols-rounded">close</span></button>
+        </div>
+        <div class="dialog-content">
+            <div class="form-group">
+                <label>工程名 (ti)</label>
+                <input type="text" class="input-text" id="proj-title" placeholder="歌曲标题">
+            </div>
+            <div class="form-group">
+                <label>工程作者 / 艺术家 (ar)</label>
+                <input type="text" class="input-text" id="proj-artist" placeholder="艺术家">
+            </div>
+            <div class="form-group">
+                <label>专辑 (al)</label>
+                <input type="text" class="input-text" id="proj-album" placeholder="专辑名称">
+            </div>
+            <div class="form-group">
+                <label>歌曲音频 URL / 上传</label>
+                <div style="display:flex; gap: 8px;">
+                    <input type="text" class="input-text" id="proj-audio" placeholder="输入音频URL..." style="flex:1">
+                    <button class="btn btn-filled" onclick="document.getElementById('file-audio-upload').click()">本地文件</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>歌曲封面 URL / 上传</label>
+                <div style="display:flex; gap: 8px;">
+                    <input type="text" class="input-text" id="proj-cover" placeholder="输入封面URL..." style="flex:1">
+                    <button class="btn btn-filled" onclick="document.getElementById('file-cover-upload').click()">本地文件</button>
+                </div>
+            </div>
+        </div>
+        <div class="dialog-actions">
+            <button class="btn btn-filled" onclick="saveProjectOpts()">确定</button>
+        </div>
+    </dialog>
+
+    <!-- Settings -->
+    <dialog id="modal-settings">
+        <div class="dialog-header">
+            <div class="dialog-title">设置</div>
+            <button class="btn-m3-icon" onclick="closeModal('modal-settings')"><span class="material-symbols-rounded">close</span></button>
+        </div>
+        <div class="dialog-content">
+            <!-- Fonts UI -->
+            <div class="form-group">
+                <label>界面字体家族 (需刷新)</label>
+                <input type="text" class="input-text" id="set-font" value="'Google Sans', Inter, MiSans, 'Noto Sans SC', 'LINE Seed JP', sans-serif">
+            </div>
+            <div class="form-group">
+                <label>界面字体大小</label>
+                <input type="range" class="slider-m3" id="set-fontsize" min="12" max="24" value="16">
+            </div>
+            <div class="form-group">
+                <label>界面整体模糊度</label>
+                <input type="range" class="slider-m3" id="set-uiblur" min="0" max="50" value="20">
+            </div>
+            
+            <hr style="border:0; border-top:1px solid var(--color-outline); margin: 8px 0;">
+
+            <!-- Background Options -->
+            <div class="form-group switch-container">
+                <label>显示背景图</label>
+                <label class="switch">
+                    <input type="checkbox" id="set-show-bg">
+                    <span class="slider-switch"></span>
+                </label>
+            </div>
+            
+            <div id="bg-all-options" class="settings-group">
+                <div class="form-group switch-container">
+                    <label>使用自定义背景图 (默认使用歌曲封面)</label>
+                    <label class="switch">
+                        <input type="checkbox" id="set-bg-custom">
+                        <span class="slider-switch"></span>
+                    </label>
+                </div>
+                <div class="form-group" id="bg-custom-group" style="display:none;">
+                    <label>自定义背景图 URL / 上传</label>
+                    <div style="display:flex; gap: 8px;">
+                        <input type="text" class="input-text" id="set-bg-url" placeholder="背景图片URL" style="flex:1">
+                        <button class="btn btn-filled" onclick="document.getElementById('file-bg-upload').click()">上传</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>背景图模糊度</label>
+                    <input type="range" class="slider-m3" id="set-bgblur" min="0" max="100" value="0">
+                </div>
+                <div class="form-group">
+                    <label>背景图透明度</label>
+                    <input type="range" class="slider-m3" id="set-bgopacity" min="0" max="1" step="0.1" value="1">
+                </div>
+            </div>
+
+            <hr style="border:0; border-top:1px solid var(--color-outline); margin: 8px 0;">
+
+            <!-- Export -->
+            <div class="form-group">
+                <label>默认导出文件名格式</label>
+                <select class="input-text" id="set-filename-format">
+                    <option value="ar-ti">艺术家 - 歌曲标题</option>
+                    <option value="ti">歌曲标题</option>
+                    <option value="ti-ar">歌曲标题 - 艺术家</option>
+                    <option value="proj">工程名</option>
+                    <option value="proj-ar">工程名 - 作者</option>
+                    <option value="ar-proj">作者 - 工程名</option>
+                </select>
+            </div>
+        </div>
+        <div class="dialog-actions">
+            <button class="btn btn-filled" onclick="applySettings()">应用并保存</button>
+        </div>
+    </dialog>
+
+    <!-- Export As -->
+    <dialog id="modal-export-as">
+        <div class="dialog-header">
+            <div class="dialog-title">导出为...</div>
+            <button class="btn-m3-icon" onclick="closeModal('modal-export-as')"><span class="material-symbols-rounded">close</span></button>
+        </div>
+        <div class="dialog-content">
+            <div class="form-group">
+                <label>选择格式</label>
+                <select class="input-text" id="export-format">
+                    <option value="srt">SRT 字幕</option>
+                    <option value="ass">ASS 字幕</option>
+                    <option value="txt">纯文本 (无时间轴)</option>
+                </select>
+            </div>
+        </div>
+        <div class="dialog-actions">
+            <button class="btn btn-text" onclick="closeModal('modal-export-as')">取消</button>
+            <button class="btn btn-filled" onclick="executeExportAs()">导出</button>
+        </div>
+    </dialog>
+
+    <!-- Music Tags -->
+    <dialog id="modal-music-tags">
+        <div class="dialog-header">
+            <div class="dialog-title">音乐标签</div>
+            <button class="btn-m3-icon" onclick="closeModal('modal-music-tags')"><span class="material-symbols-rounded">close</span></button>
+        </div>
+        <div class="dialog-content">
+            <div class="form-group">
+                <label>标题 (Title)</label>
+                <input type="text" class="input-text" id="tag-title" placeholder="歌曲标题">
+            </div>
+            <div class="form-group">
+                <label>艺术家 (Artist)</label>
+                <input type="text" class="input-text" id="tag-artist" placeholder="艺术家">
+            </div>
+            <div class="form-group">
+                <label>专辑 (Album)</label>
+                <input type="text" class="input-text" id="tag-album" placeholder="专辑名称">
+            </div>
+            <div class="form-group">
+                <label>年份 (Year)</label>
+                <input type="text" class="input-text" id="tag-year" placeholder="发行年份">
+            </div>
+            <div class="form-group">
+                <label>流派 (Genre)</label>
+                <input type="text" class="input-text" id="tag-genre" placeholder="流派">
+            </div>
+            <div class="form-group">
+                <label>评论 (Comment)</label>
+                <textarea class="input-text" id="tag-comment" placeholder="评论"></textarea>
+            </div>
+            <div class="form-group">
+                <label>封面图片</label>
+                <div style="display: flex; gap: 16px; align-items: flex-start;">
+                    <img id="tag-cover-preview" src="" alt="封面预览" style="max-width: 120px; max-height: 120px; border-radius: var(--shape-medium); border: 1px solid var(--color-outline); object-fit: cover;">
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <button class="btn btn-filled" onclick="document.getElementById('file-tag-cover-upload').click()">上传新封面</button>
+                        <button class="btn btn-text" onclick="removeTagCover()">移除封面</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="dialog-actions">
+            <button class="btn btn-text" onclick="closeModal('modal-music-tags')">取消</button>
+            <button class="btn btn-filled" onclick="saveMusicTags()">保存标签</button>
+            <button class="btn btn-filled" onclick="exportAudioWithTags()">导出音频</button>
+        </div>
+    </dialog>
+
+    <!-- About -->
+    <dialog id="modal-about">
+        <div class="dialog-header">
+            <div class="dialog-title">关于</div>
+            <button class="btn-m3-icon" onclick="closeModal('modal-about')"><span class="material-symbols-rounded">close</span></button>
+        </div>
+        <div class="dialog-content about-text">
+            <h2>MusicInfo Editor Pro</h2>
+            <p style="margin-top:8px; opacity:0.8">Developed by btm_m</p>
+            <br>
+            <p>btm_m Official Site: <a href="https://www.btm-m.site" target="_blank">https://www.btm-m.site</a></p>
+            <p>btm_m's blog: <a href="https://btm-m.live" target="_blank">https://btm-m.live</a></p>
+        </div>
+        <div class="dialog-actions">
+            <button class="btn btn-filled" onclick="closeModal('modal-about')">关闭</button>
+        </div>
+    </dialog>
+
+    <script>
+        // --- State Management ---
+        let state = {
+            project: {
+                title: '',
+                artist: '',
+                album: '',
+                year: '',
+                genre: '',
+                comment: '',
+                audioUrl: '',
+                coverUrl: ''
+            },
+            settings: {
+                fontFamily: "'Google Sans', Inter, MiSans, 'Noto Sans SC', 'LINE Seed JP', sans-serif",
+                fontSize: 16,
+                uiBlur: 20,
+                showBgImage: true,
+                bgCustomEnabled: false,
+                bgUrl: '',
+                bgBlur: 0,
+                bgOpacity: 1,
+                filenameFormat: 'ar-ti'
+            },
+            lyrics: [{ id: Date.now(), time: -1, text: '' }],
+            history: [],
+            historyIndex: -1,
+            audio: new Audio(),
+            activeLineIndex: 0
+        };
+
+        // --- Init ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSettings();
+            setupMenus();
+            setupDragAndDrop();
+            setupPlayer();
+            setupShortcuts();
+            renderLyrics();
+            applyThemeUI();
+        });
+
+        // --- History (Undo/Redo) ---
+        function saveHistory() {
+            // Drop future redo history
+            if (state.historyIndex < state.history.length - 1) {
+                state.history = state.history.slice(0, state.historyIndex + 1);
+            }
+            state.history.push(JSON.parse(JSON.stringify(state.lyrics)));
+            if (state.history.length > 50) state.history.shift(); // Keep last 50
+            else state.historyIndex++;
+        }
+
+        function undo() {
+            if (state.historyIndex > 0) {
+                state.historyIndex--;
+                state.lyrics = JSON.parse(JSON.stringify(state.history[state.historyIndex]));
+                renderLyrics();
+                showToast('已撤销');
+            }
+        }
+
+        function redo() {
+            if (state.historyIndex < state.history.length - 1) {
+                state.historyIndex++;
+                state.lyrics = JSON.parse(JSON.stringify(state.history[state.historyIndex]));
+                renderLyrics();
+                showToast('已重做');
+            }
+        }
+
+        // --- Core Functions ---
+        function renderLyrics() {
+            const container = document.getElementById('editor-container');
+            container.innerHTML = '';
+            
+            state.lyrics.forEach((line, index) => {
+                const div = document.createElement('div');
+                div.className = `lyric-line ${index === state.activeLineIndex ? 'active' : ''}`;
+                div.id = `line-${index}`;
+                
+                div.innerHTML = `
+                    <input type="text" class="time-input" value="${formatTimeStr(line.time)}" data-index="${index}" placeholder="[00:00.00]" onchange="updateTime(${index}, this.value)">
+                    <input type="text" class="text-input" value="${escapeHTML(line.text)}" data-index="${index}" oninput="updateText(${index}, this.value)" onfocus="setActiveLine(${index})" placeholder="输入歌词...">
+                    <div class="line-actions">
+                        <button class="line-btn" onclick="insertLine(${index})" title="向下插入"><span class="material-symbols-rounded" style="font-size:16px;">add</span></button>
+                        <button class="line-btn" onclick="deleteLine(${index})" title="删除"><span class="material-symbols-rounded" style="font-size:16px;">delete</span></button>
+                        <button class="line-btn" onclick="syncTime(${index})" title="同步当前时间"><span class="material-symbols-rounded" style="font-size:16px;">schedule</span></button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function setActiveLine(index) {
+            state.activeLineIndex = index;
+            document.querySelectorAll('.lyric-line').forEach(el => el.classList.remove('active'));
+            const el = document.getElementById(`line-${index}`);
+            if (el) {
+                el.classList.add('active');
+                // Auto scroll
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function updateText(index, value) {
+            state.lyrics[index].text = value;
+            // Debounce history save? For now just bind it to blur or specific actions to avoid history bloat.
+        }
+
+        function updateTime(index, valueStr) {
+            // Parse [mm:ss.xx] or mm:ss.xx
+            let time = parseTimeStr(valueStr);
+            state.lyrics[index].time = time;
+            saveHistory();
+        }
+
+        function insertLine(index) {
+            state.lyrics.splice(index + 1, 0, { id: Date.now(), time: -1, text: '' });
+            saveHistory();
+            renderLyrics();
+            setActiveLine(index + 1);
+            document.querySelector(`#line-${index + 1} .text-input`).focus();
+        }
+
+        function deleteLine(index) {
+            if (state.lyrics.length <= 1) return;
+            state.lyrics.splice(index, 1);
+            if (state.activeLineIndex >= state.lyrics.length) state.activeLineIndex = state.lyrics.length - 1;
+            saveHistory();
+            renderLyrics();
+        }
+
+        function syncTime(index) {
+            if (!state.audio.src) {
+                showToast("请先加载音频");
+                return;
+            }
+            state.lyrics[index].time = state.audio.currentTime;
+            saveHistory();
+            renderLyrics();
+        }
+
+        // --- Enter key sync ---
+        function setupShortcuts() {
+            document.addEventListener('keydown', (e) => {
+                // Ctrl+Z
+                if (e.ctrlKey && e.key === 'z') { e.preventDefault(); undo(); }
+                // Ctrl+Y
+                if (e.ctrlKey && e.key === 'y') { e.preventDefault(); redo(); }
+                // Ctrl+F
+                if (e.ctrlKey && e.key === 'f') { e.preventDefault(); toggleFindReplace(); }
+
+                // Enter sync logic
+                if (e.key === 'Enter') {
+                    const activeEl = document.activeElement;
+                    if (activeEl.classList.contains('text-input') || activeEl.classList.contains('time-input')) {
+                        e.preventDefault();
+                        if (state.audio.src && !state.audio.paused) {
+                            // If playing, sync time
+                            syncTime(state.activeLineIndex);
+                            if (state.activeLineIndex < state.lyrics.length - 1) {
+                                setActiveLine(state.activeLineIndex + 1);
+                                document.querySelector(`#line-${state.activeLineIndex} .text-input`).focus();
+                            } else {
+                                insertLine(state.activeLineIndex);
+                            }
+                        } else {
+                            // If paused, just go next or create new
+                            if (state.activeLineIndex < state.lyrics.length - 1) {
+                                setActiveLine(state.activeLineIndex + 1);
+                                document.querySelector(`#line-${state.activeLineIndex} .text-input`).focus();
+                            } else {
+                                insertLine(state.activeLineIndex);
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Initial save history
+            if(state.history.length === 0) saveHistory();
+        }
+
+
+        // --- Player ---
+        function setupPlayer() {
+            const audio = state.audio;
+            const playBtn = document.getElementById('play-icon');
+            const slider = document.getElementById('progress-slider');
+            const cTime = document.getElementById('current-time');
+            const tTime = document.getElementById('total-time');
+
+            audio.addEventListener('timeupdate', () => {
+                if (audio.duration) {
+                    slider.value = (audio.currentTime / audio.duration) * 100;
+                    cTime.innerText = formatTimeDisplay(audio.currentTime);
+                }
+            });
+
+            audio.addEventListener('loadedmetadata', () => {
+                tTime.innerText = formatTimeDisplay(audio.duration);
+                slider.value = 0;
+            });
+
+            audio.addEventListener('play', () => playBtn.innerText = 'pause');
+            audio.addEventListener('pause', () => playBtn.innerText = 'play_arrow');
+            audio.addEventListener('ended', () => { playBtn.innerText = 'play_arrow'; slider.value = 0; });
+
+            slider.addEventListener('input', (e) => {
+                if (audio.duration) {
+                    audio.currentTime = (e.target.value / 100) * audio.duration;
+                }
+            });
+
+            // Audio File input handling
+            document.getElementById('file-audio-upload').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    // Try to read metadata filename for title/artist
+                    let name = file.name.replace(/\.[^/.]+$/, "");
+                    if(!state.project.title) {
+                        state.project.title = name;
+                        document.getElementById('proj-title').value = state.project.title;
+                    }
+                    loadAudioFile(file);
+                }
+            });
+        }
+
+        function loadAudioFile(file) {
+            const url = URL.createObjectURL(file);
+            state.project.audioUrl = url;
+            state.audio.src = url;
+            showToast("音频已加载: " + file.name);
+
+            // 【修复点】：同步更新UI输入框，防止保存时被当天空值覆盖
+            document.getElementById('proj-audio').value = '已选择本地文件';
+
+            // 读取音频元数据（封面、标题、艺术家等）
+            if (window.jsmediatags) {
+                window.jsmediatags.read(file, {
+                    onSuccess: function(tag) {
+                        const tags = tag.tags;
+                        if (tags.title) {
+                            state.project.title = tags.title;
+                            document.getElementById('proj-title').value = tags.title;
+                        }
+                        if (tags.artist) {
+                            state.project.artist = tags.artist;
+                            document.getElementById('proj-artist').value = tags.artist;
+                        }
+                        if (tags.album) {
+                            state.project.album = tags.album;
+                            document.getElementById('proj-album').value = tags.album;
+                        }
+                        if (tags.year) {
+                            state.project.year = tags.year;
+                        }
+                        if (tags.genre) {
+                            state.project.genre = tags.genre;
+                        }
+                        if (tags.comment) {
+                            state.project.comment = tags.comment;
+                        }
+                        
+                        // 处理封面
+                        const picture = tags.picture;
+                        if (picture) {
+                            let base64String = "";
+                            for (let i = 0; i < picture.data.length; i++) {
+                                base64String += String.fromCharCode(picture.data[i]);
+                            }
+                            const base64 = "data:" + picture.format + ";base64," + window.btoa(base64String);
+                            state.project.coverUrl = base64;
+                            // 【修复点】：补上丢失的占位文字，防止被空字符串覆盖
+                            document.getElementById('proj-cover').value = '已读取内嵌封面';
+                            applyThemeUI(); // 实时更新背景
+                        }
+                    },
+                    onError: function(error) {
+                        console.log("解析音频元数据失败: ", error);
+                    }
+                });
+            }
+        }
+
+        function loadAudioUrl(url) {
+            if(!url) return;
+            state.project.audioUrl = url;
+            state.audio.src = url;
+            state.audio.load();
+            showToast("音频已加载");
+        }
+
+        function togglePlay() {
+            if (!state.audio.src) { showToast("请先加载音频"); return; }
+            if (state.audio.paused) state.audio.play();
+            else state.audio.pause();
+        }
+
+
+        // --- UI & Menus ---
+        function setupMenus() {
+            document.addEventListener('click', (e) => {
+                let isClickInsideMenu = e.target.closest('.menu-item-container');
+                if (!isClickInsideMenu) {
+                    document.querySelectorAll('.menu-item-container').forEach(el => el.classList.remove('active'));
+                } else {
+                    let container = e.target.closest('.menu-item-container');
+                    let isActive = container.classList.contains('active');
+                    document.querySelectorAll('.menu-item-container').forEach(el => el.classList.remove('active'));
+                    if (!isActive && e.target.closest('.menu-btn')) {
+                        container.classList.add('active');
+                    }
+                }
+            });
+            
+            // 绑定设置背景开关
+            document.getElementById('set-show-bg').addEventListener('change', (e) => {
+                document.getElementById('bg-all-options').style.display = e.target.checked ? 'flex' : 'none';
+            });
+            document.getElementById('set-bg-custom').addEventListener('change', (e) => {
+                document.getElementById('bg-custom-group').style.display = e.target.checked ? 'flex' : 'none';
+            });
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            if (html.getAttribute('data-theme') === 'light') {
+                html.setAttribute('data-theme', 'dark');
+                icon.innerText = 'light_mode';
+            } else {
+                html.setAttribute('data-theme', 'light');
+                icon.innerText = 'dark_mode';
+            }
+        }
+
+        function applyThemeUI() {
+            const root = document.documentElement;
+            root.style.setProperty('--font-family', state.settings.fontFamily);
+            root.style.setProperty('--font-size-base', state.settings.fontSize + 'px');
+            root.style.setProperty('--ui-blur', state.settings.uiBlur + 'px');
+            root.style.setProperty('--bg-blur', state.settings.bgBlur + 'px');
+            root.style.setProperty('--bg-opacity', state.settings.bgOpacity);
+            
+            let bgUrl = '';
+            if (state.settings.showBgImage) {
+                if (state.settings.bgCustomEnabled && state.settings.bgUrl) {
+                    bgUrl = state.settings.bgUrl;
+                } else if (state.project.coverUrl) {
+                    bgUrl = state.project.coverUrl;
+                }
+            }
+            
+            const bgLayer = document.getElementById('bg-layer');
+            if (bgUrl) {
+                // 用双引号包裹修复内联 Base64 含有特殊符号解析失败的问题
+                bgLayer.style.backgroundImage = `url("${bgUrl}")`;
+            } else {
+                bgLayer.style.backgroundImage = 'none';
+            }
+        }
+
+        function openModal(id) {
+            if(id === 'modal-project-opts') {
+                document.getElementById('proj-title').value = state.project.title;
+                document.getElementById('proj-artist').value = state.project.artist;
+                document.getElementById('proj-album').value = state.project.album;
+                
+                // 处理音频 Blob 防止覆盖
+                const au = state.project.audioUrl;
+                document.getElementById('proj-audio').value = au.startsWith('blob:') ? '已选择本地文件' : au;
+                
+                // 处理超长 Base64 和 Blob 显示，只显示友好提示防止覆盖
+                const cv = state.project.coverUrl;
+                if (cv.startsWith('data:')) {
+                    document.getElementById('proj-cover').value = '已读取内嵌封面';
+                } else if (cv.startsWith('blob:')) {
+                    document.getElementById('proj-cover').value = '已选择本地文件';
+                } else {
+                    document.getElementById('proj-cover').value = cv;
+                }
+            }
+            if(id === 'modal-settings') {
+                document.getElementById('set-font').value = state.settings.fontFamily;
+                document.getElementById('set-fontsize').value = state.settings.fontSize;
+                document.getElementById('set-uiblur').value = state.settings.uiBlur;
+                
+                document.getElementById('set-show-bg').checked = state.settings.showBgImage;
+                document.getElementById('bg-all-options').style.display = state.settings.showBgImage ? 'flex' : 'none';
+                
+                document.getElementById('set-bg-custom').checked = state.settings.bgCustomEnabled;
+                document.getElementById('bg-custom-group').style.display = state.settings.bgCustomEnabled ? 'flex' : 'none';
+                
+                // 【修复点】：增加对自定义背景本地 Blob 格式的占位保护
+                const bg = state.settings.bgUrl;
+                document.getElementById('set-bg-url').value = bg.startsWith('blob:') ? '已选择本地文件' : bg;
+                
+                document.getElementById('set-bgblur').value = state.settings.bgBlur;
+                document.getElementById('set-bgopacity').value = state.settings.bgOpacity;
+                document.getElementById('set-filename-format').value = state.settings.filenameFormat;
+            }
+            if(id === 'modal-music-tags') {
+                document.getElementById('tag-title').value = state.project.title;
+                document.getElementById('tag-artist').value = state.project.artist;
+                document.getElementById('tag-album').value = state.project.album;
+                document.getElementById('tag-year').value = state.project.year || '';
+                document.getElementById('tag-genre').value = state.project.genre || '';
+                document.getElementById('tag-comment').value = state.project.comment || '';
+                
+                // 封面预览
+                const coverPreview = document.getElementById('tag-cover-preview');
+                if (state.project.coverUrl) {
+                    coverPreview.src = state.project.coverUrl;
+                    coverPreview.style.display = 'block';
+                } else {
+                    coverPreview.src = '';
+                    coverPreview.style.display = 'none';
+                }
+            }
+            document.getElementById(id).showModal();
+            document.querySelectorAll('.menu-item-container').forEach(el => el.classList.remove('active'));
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).close();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // --- Find & Replace ---
+        function toggleFindReplace() {
+            const bar = document.getElementById('find-replace-bar');
+            bar.classList.toggle('show');
+            if(bar.classList.contains('show')) document.getElementById('find-input').focus();
+            document.querySelectorAll('.menu-item-container').forEach(el => el.classList.remove('active'));
+        }
+
+        function executeReplace() {
+            const find = document.getElementById('find-input').value;
+            const replace = document.getElementById('replace-input').value;
+            if(!find) return;
+            // Replace current active line or first found
+            for(let i=state.activeLineIndex; i<state.lyrics.length; i++) {
+                if(state.lyrics[i].text.includes(find)) {
+                    state.lyrics[i].text = state.lyrics[i].text.replace(find, replace);
+                    setActiveLine(i);
+                    renderLyrics();
+                    saveHistory();
+                    showToast('替换成功');
+                    return;
+                }
+            }
+            showToast('未找到');
+        }
+
+        function executeReplaceAll() {
+            const find = document.getElementById('find-input').value;
+            const replace = document.getElementById('replace-input').value;
+            if(!find) return;
+            let count = 0;
+            state.lyrics.forEach(line => {
+                if(line.text.includes(find)) {
+                    line.text = line.text.split(find).join(replace); // global replace
+                    count++;
+                }
+            });
+            if(count > 0) {
+                renderLyrics();
+                saveHistory();
+                showToast(`已替换 ${count} 处`);
+            } else {
+                showToast('未找到');
+            }
+        }
+
+        // --- Data Persistence & Export ---
+        function applySettings() {
+            state.settings.fontFamily = document.getElementById('set-font').value;
+            state.settings.fontSize = parseInt(document.getElementById('set-fontsize').value);
+            state.settings.uiBlur = parseInt(document.getElementById('set-uiblur').value);
+            state.settings.showBgImage = document.getElementById('set-show-bg').checked;
+            state.settings.bgCustomEnabled = document.getElementById('set-bg-custom').checked;
+            
+            // 【修复点】：防止已选择好的本地背景被覆盖
+            const bgInput = document.getElementById('set-bg-url').value;
+            if (bgInput !== '已选择本地文件') {
+                state.settings.bgUrl = bgInput;
+            }
+            
+            state.settings.bgBlur = parseInt(document.getElementById('set-bgblur').value);
+            state.settings.bgOpacity = parseFloat(document.getElementById('set-bgopacity').value);
+            state.settings.filenameFormat = document.getElementById('set-filename-format').value;
+            
+            localStorage.setItem('lrc_editor_settings', JSON.stringify(state.settings));
+            applyThemeUI();
+            closeModal('modal-settings');
+            showToast('设置已应用');
+        }
+
+        function loadSettings() {
+            const s = localStorage.getItem('lrc_editor_settings');
+            if(s) {
+                try { 
+                    const parsed = JSON.parse(s);
+                    // 提供老版本默认向下兼容
+                    if (parsed.showBgImage === undefined) parsed.showBgImage = true;
+                    state.settings = { ...state.settings, ...parsed }; 
+                } catch(e){}
+            }
+        }
+
+        function saveProjectOpts() {
+            state.project.title = document.getElementById('proj-title').value;
+            state.project.artist = document.getElementById('proj-artist').value;
+            state.project.album = document.getElementById('proj-album').value;
+            
+            const audioVal = document.getElementById('proj-audio').value;
+            if(audioVal && audioVal !== '已选择本地文件' && audioVal !== state.project.audioUrl) {
+                loadAudioUrl(audioVal);
+            } else if (!audioVal) {
+                state.project.audioUrl = ''; // 允许手动清空
+                state.audio.src = '';
+            }
+            
+            // 修复由于占位符或空白覆盖实际Base64或Blob的问题
+            const coverInput = document.getElementById('proj-cover').value;
+            if (coverInput !== "已读取内嵌封面" && coverInput !== "已选择本地文件") {
+                state.project.coverUrl = coverInput;
+            }
+            
+            applyThemeUI();
+            closeModal('modal-project-opts');
+            showToast('工程选项已保存');
+        }
+
+        function getExportFilename() {
+            let ti = state.project.title || 'Untitled';
+            let ar = state.project.artist || 'Unknown Artist';
+            let fmt = state.settings.filenameFormat;
+            switch(fmt) {
+                case 'ar-ti': return `${ar} - ${ti}`;
+                case 'ti': return ti;
+                case 'ti-ar': return `${ti} - ${ar}`;
+                case 'proj': return ti; // Simplified
+                case 'proj-ar': return `${ti} - ${ar}`;
+                case 'ar-proj': return `${ar} - ${ti}`;
+                default: return `${ar} - ${ti}`;
+            }
+        }
+
+        function triggerFileSelect(type) {
+            document.querySelectorAll('.menu-item-container').forEach(el => el.classList.remove('active'));
+            if(type === 'open-project') document.getElementById('file-open-project').click();
+            if(type === 'audio-upload') document.getElementById('file-audio-upload').click();
+        }
+
+        // Project File I/O
+        document.getElementById('file-open-project').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if(data.project && data.lyrics) {
+                        state.project = data.project;
+                        state.lyrics = data.lyrics;
+                        renderLyrics();
+                        applyThemeUI();
+                        saveHistory();
+                        showToast('工程已加载');
+                    }
+                } catch(err) { showToast('无效的工程文件'); }
+            };
+            reader.readAsText(file);
+        });
+
+        function saveProject() {
+            const data = JSON.stringify({ project: state.project, lyrics: state.lyrics }, null, 2);
+            downloadFile(data, getExportFilename() + '.lrcx', 'application/json');
+            showToast('工程已保存');
+            document.querySelectorAll('.menu-item-container').forEach(el => el.classList.remove('active'));
+        }
+
+        // Export Functions
+        function exportFile(format, saveAs = false) {
+            document.querySelectorAll('.menu-item-container').forEach(el => el.classList.remove('active'));
+            let content = '';
+            let ext = '.' + format;
+            
+            if(format === 'lrc') {
+                content += `[ti:${state.project.title || ''}]\n`;
+                content += `[ar:${state.project.artist || ''}]\n`;
+                content += `[al:${state.project.album || ''}]\n`;
+                content += `[by:MusicInfo Editor Pro]\n`;
+                
+                state.lyrics.forEach(line => {
+                    if(line.time >= 0 && line.text.trim() !== '') {
+                        content += `[${formatTimeStr(line.time, true)}]${line.text}\n`;
+                    }
+                });
+            } else if (format === 'srt') {
+                let index = 1;
+                for(let i=0; i<state.lyrics.length; i++) {
+                    const line = state.lyrics[i];
+                    if(line.time >= 0 && line.text.trim() !== '') {
+                        let nextTime = -1;
+                        // Find next valid time
+                        for(let j=i+1; j<state.lyrics.length; j++) {
+                            if(state.lyrics[j].time > line.time) { nextTime = state.lyrics[j].time; break; }
+                        }
+                        if(nextTime === -1) {
+                            if(state.audio.duration) nextTime = state.audio.duration;
+                            else nextTime = line.time + 5; // fallback
+                        }
+                        
+                        content += `${index}\n`;
+                        content += `${formatSrtTime(line.time)} --> ${formatSrtTime(nextTime)}\n`;
+                        content += `${line.text}\n\n`;
+                        index++;
+                    }
+                }
+            } else if (format === 'ass') {
+                content = `[Script Info]\nTitle: ${state.project.title}\nScriptType: v4.00+\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n`;
+                for(let i=0; i<state.lyrics.length; i++) {
+                    const line = state.lyrics[i];
+                    if(line.time >= 0 && line.text.trim() !== '') {
+                        let nextTime = -1;
+                        for(let j=i+1; j<state.lyrics.length; j++) {
+                            if(state.lyrics[j].time > line.time) { nextTime = state.lyrics[j].time; break; }
+                        }
+                        if(nextTime === -1) nextTime = state.audio.duration || line.time + 5;
+                        
+                        content += `Dialogue: 0,${formatAssTime(line.time)},${formatAssTime(nextTime)},Default,,0,0,0,,${line.text}\n`;
+                    }
+                }
+            } else if (format === 'txt') {
+                state.lyrics.forEach(line => {
+                    if(line.text.trim() !== '') content += `${line.text}\n`;
+                });
+            }
+
+            let filename = getExportFilename() + ext;
+            if(saveAs) {
+                let uName = prompt("请输入文件名", filename);
+                if(uName) filename = uName.endsWith(ext) ? uName : uName + ext;
+                else return;
+            }
+            downloadFile(content, filename, 'text/plain');
+            showToast('已导出 ' + format.toUpperCase());
+        }
+
+        function executeExportAs() {
+            const format = document.getElementById('export-format').value;
+            closeModal('modal-export-as');
+            exportFile(format);
+        }
+
+        function downloadFile(content, fileName, mimeType) {
+            const a = document.createElement('a');
+            const blob = new Blob([content], {type: mimeType});
+            a.href = URL.createObjectURL(blob);
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // --- Import Logic ---
+        function parseLrcToState(lrcText) {
+            const lines = lrcText.split('\n');
+            const newLyrics = [];
+            const timeReg = /\[(\d{2,}):(\d{2})(?:\.(\d{2,3}))?\]/g;
+            const metaReg = /\[(ti|ar|al|by):(.*)\]/;
+            
+            lines.forEach(line => {
+                line = line.trim();
+                if(!line) return;
+                
+                // Meta
+                let metaMatch = line.match(metaReg);
+                if(metaMatch) {
+                    if(metaMatch[1] === 'ti') state.project.title = metaMatch[2];
+                    if(metaMatch[1] === 'ar') state.project.artist = metaMatch[2];
+                    if(metaMatch[1] === 'al') state.project.album = metaMatch[2];
+                    return;
+                }
+                
+                let times = [];
+                let match;
+                while((match = timeReg.exec(line)) !== null) {
+                    let m = parseInt(match[1]);
+                    let s = parseInt(match[2]);
+                    let ms = match[3] ? parseInt(match[3].length === 2 ? match[3] + '0' : match[3]) : 0;
+                    times.push(m * 60 + s + ms / 1000);
+                }
+                
+                let text = line.replace(timeReg, '').trim();
+                
+                if(times.length > 0) {
+                    times.forEach(t => newLyrics.push({ id: Date.now()+Math.random(), time: t, text: text }));
+                } else if (text) {
+                    newLyrics.push({ id: Date.now()+Math.random(), time: -1, text: text });
+                }
+            });
+            
+            newLyrics.sort((a,b) => (a.time >= 0 ? a.time : 999999) - (b.time >= 0 ? b.time : 999999));
+            if(newLyrics.length === 0) newLyrics.push({ id: Date.now(), time: -1, text: '' });
+            state.lyrics = newLyrics;
+            saveHistory();
+            renderLyrics();
+        }
+
+        function processLrcImport() {
+            const url = document.getElementById('lrc-url-input').value;
+            const manual = document.getElementById('lrc-manual-input').value;
+            
+            if(url) {
+                fetch(url).then(res=>res.text()).then(txt => {
+                    parseLrcToState(txt);
+                    closeModal('modal-import-lrc');
+                    showToast('LRC已从URL导入');
+                }).catch(e => showToast('下载LRC失败'));
+            } else if (manual) {
+                parseLrcToState(manual);
+                closeModal('modal-import-lrc');
+                showToast('LRC已导入');
+            }
+        }
+
+        function processLyricsImport() {
+            const text = document.getElementById('lyrics-manual-input').value;
+            if(text) {
+                const lines = text.split('\n').filter(l => l.trim() !== '');
+                state.lyrics = lines.map(l => ({ id: Date.now()+Math.random(), time: -1, text: l.trim() }));
+                if(state.lyrics.length === 0) state.lyrics = [{ id: Date.now(), time: -1, text: '' }];
+                saveHistory();
+                renderLyrics();
+                closeModal('modal-import-lyrics');
+                showToast('歌词已导入');
+            }
+        }
+
+        // File Readers
+        document.getElementById('file-import-lrc-input').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                parseLrcToState(e.target.result);
+                closeModal('modal-import-lrc');
+                showToast('LRC文件已导入');
+            };
+            reader.readAsText(file);
+        });
+
+        document.getElementById('file-import-lyrics-input').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if(!file) return;
+            
+            if(file.name.endsWith('.docx') && window.mammoth) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    mammoth.extractRawText({arrayBuffer: event.target.result})
+                        .then(function(result){
+                            document.getElementById('lyrics-manual-input').value = result.value;
+                            showToast('DOCX解析成功，请点击导入');
+                        })
+                        .catch(function(err){ showToast('DOCX解析失败'); });
+                };
+                reader.readAsArrayBuffer(file);
+            } else {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    document.getElementById('lyrics-manual-input').value = e.target.result;
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        // Background/Cover Uploads (【修复点】：上传后即时生效背景和占位符)
+        document.getElementById('file-cover-upload').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if(file) {
+                state.project.coverUrl = URL.createObjectURL(file);
+                document.getElementById('proj-cover').value = '已选择本地文件';
+                applyThemeUI();
+            }
+        });
+        document.getElementById('file-bg-upload').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if(file) {
+                state.settings.bgUrl = URL.createObjectURL(file);
+                document.getElementById('set-bg-url').value = '已选择本地文件';
+                applyThemeUI();
+            }
+        });
+
+        // Drag & Drop Handling
+        function setupDragAndDrop() {
+            const setupDropZone = (id, inputId) => {
+                const zone = document.getElementById(id);
+                if(!zone) return;
+                zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('dragover'); });
+                zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault(); zone.classList.remove('dragover');
+                    if(e.dataTransfer.files.length > 0) {
+                        document.getElementById(inputId).files = e.dataTransfer.files;
+                        document.getElementById(inputId).dispatchEvent(new Event('change'));
+                    }
+                });
+            };
+            setupDropZone('drop-lyrics', 'file-import-lyrics-input');
+            setupDropZone('drop-lrc', 'file-import-lrc-input');
+
+            // Global drop for audio
+            document.body.addEventListener('dragover', e => e.preventDefault());
+            document.body.addEventListener('drop', e => {
+                e.preventDefault();
+                if(e.dataTransfer.files.length > 0) {
+                    const file = e.dataTransfer.files[0];
+                    if(file.type.startsWith('audio/')) {
+                        loadAudioFile(file);
+                    }
+                }
+            });
+        }
+
+        // --- Helpers ---
+        function formatTimeStr(timeInSeconds, forcePadding = false) {
+            if (timeInSeconds < 0 && !forcePadding) return '';
+            let t = Math.max(0, timeInSeconds);
+            let m = Math.floor(t / 60);
+            let s = Math.floor(t % 60);
+            let ms = Math.floor((t % 1) * 100);
+            return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}.${ms.toString().padStart(2, '0')}`;
+        }
+        
+        function formatSrtTime(timeInSeconds) {
+            let t = Math.max(0, timeInSeconds);
+            let h = Math.floor(t / 3600);
+            let m = Math.floor((t % 3600) / 60);
+            let s = Math.floor(t % 60);
+            let ms = Math.floor((t % 1) * 1000);
+            return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')},${ms.toString().padStart(3, '0')}`;
+        }
+
+        function formatAssTime(timeInSeconds) {
+            let t = Math.max(0, timeInSeconds);
+            let h = Math.floor(t / 3600);
+            let m = Math.floor((t % 3600) / 60);
+            let s = Math.floor(t % 60);
+            let cs = Math.floor((t % 1) * 100); // centiseconds
+            return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}.${cs.toString().padStart(2, '0')}`;
+        }
+
+        function formatTimeDisplay(timeInSeconds) {
+            let t = Math.max(0, timeInSeconds);
+            let m = Math.floor(t / 60);
+            let s = Math.floor(t % 60);
+            return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        function parseTimeStr(str) {
+            str = str.replace(/[\[\]]/g, ''); // remove brackets
+            let parts = str.split(':');
+            if(parts.length < 2) return -1;
+            let m = parseInt(parts[0]) || 0;
+            let secParts = parts[1].split('.');
+            let s = parseInt(secParts[0]) || 0;
+            let ms = secParts[1] ? parseInt(secParts[1].padEnd(2, '0').substring(0, 2)) / 100 : 0;
+            return m * 60 + s + ms;
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // --- Music Tags Functions ---
+        function saveMusicTags() {
+            state.project.title = document.getElementById('tag-title').value;
+            state.project.artist = document.getElementById('tag-artist').value;
+            state.project.album = document.getElementById('tag-album').value;
+            state.project.year = document.getElementById('tag-year').value;
+            state.project.genre = document.getElementById('tag-genre').value;
+            state.project.comment = document.getElementById('tag-comment').value;
+            
+            // 更新工程选项对话框中的字段
+            document.getElementById('proj-title').value = state.project.title;
+            document.getElementById('proj-artist').value = state.project.artist;
+            document.getElementById('proj-album').value = state.project.album;
+            
+            closeModal('modal-music-tags');
+            showToast('音乐标签已保存');
+        }
+
+        function exportAudioWithTags() {
+            if (!state.project.audioUrl) {
+                showToast('请先加载音频文件');
+                return;
+            }
+            
+            // 收集标签数据
+            const tags = {
+                title: state.project.title,
+                artist: state.project.artist,
+                album: state.project.album,
+                year: state.project.year,
+                genre: state.project.genre,
+                comment: state.project.comment
+            };
+            
+            // 如果有封面图片，需要将其转换为ArrayBuffer
+            if (state.project.coverUrl) {
+                // 这里简化处理，实际需要更复杂的逻辑来嵌入封面
+                // 由于浏览器限制，我们暂时只导出音频文件，标签信息可能无法直接嵌入
+                showToast('导出功能需要服务器端支持，当前仅导出原始音频');
+            }
+            
+            // 创建下载链接
+            const a = document.createElement('a');
+            a.href = state.project.audioUrl;
+            a.download = getExportFilename() + '.mp3'; // 假设为mp3格式
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            
+            showToast('音频已导出（标签可能未嵌入）');
+        }
+
+        function removeTagCover() {
+            state.project.coverUrl = '';
+            document.getElementById('tag-cover-preview').src = '';
+            document.getElementById('tag-cover-preview').style.display = 'none';
+        }
+
+        // 封面上传事件监听
+        document.getElementById('file-tag-cover-upload').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                state.project.coverUrl = URL.createObjectURL(file);
+                const coverPreview = document.getElementById('tag-cover-preview');
+                coverPreview.src = state.project.coverUrl;
+                coverPreview.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
